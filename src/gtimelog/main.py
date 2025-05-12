@@ -1883,28 +1883,6 @@ class LogView(Gtk.TextView):
         else:
             self.wfmt(fmt2, *args)
 
-        self.w("\n")
-        if self.time_range == "day":
-            fmt1 = _("Total slacking: {0} ({1} this week, {2} per day)")
-            fmt2 = _("Total slacking: {0} ({1} this week)")
-        elif self.time_range == "week":
-            fmt1 = _("Total slacking this week: {0} ({1} per day)")
-            fmt2 = _("Total slacking this week: {0}")
-        elif self.time_range == "month":
-            fmt1 = _("Total slacking this month: {0} ({1} per day)")
-            fmt2 = _("Total slacking this month: {0}")
-        args = [(format_duration(total_slacking), "duration")]
-        if self.time_range == "day":
-            args.append((format_duration(week_total_slacking), "duration"))
-            per_diem = week_total_slacking / max(1, work_days)
-        else:
-            per_diem = total_slacking / max(1, work_days)
-        if work_days:
-            args.append((format_duration(per_diem), "duration"))
-            self.wfmt(fmt1, *args)
-        else:
-            self.wfmt(fmt2, *args)
-
         if not self.should_have_extended_footer():
             self._extended_footer = False
             return
