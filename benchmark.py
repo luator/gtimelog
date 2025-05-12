@@ -7,7 +7,7 @@ import time
 from operator import itemgetter
 
 
-pkgdir = os.path.join(os.path.dirname(__file__), 'src')
+pkgdir = os.path.join(os.path.dirname(__file__), "src")
 sys.path.insert(0, pkgdir)
 
 from gtimelog.settings import Settings
@@ -62,18 +62,18 @@ def just_read():
 def split():
     filename = Settings().get_timelog_file()
     for line in open(filename):
-        if ': ' not in line:
+        if ": " not in line:
             continue
-        time, entry = line.split(': ', 1)
+        time, entry = line.split(": ", 1)
 
 
 @unmark
 def parse_one():
     filename = Settings().get_timelog_file()
     for line in open(filename):
-        if ': ' not in line:
+        if ": " not in line:
             continue
-        time, entry = line.split(': ', 1)
+        time, entry = line.split(": ", 1)
         try:
             time = parse_datetime(time)
         except ValueError:
@@ -85,7 +85,7 @@ def parse_two():  # slower than parse_one
     filename = Settings().get_timelog_file()
     for line in open(filename):
         try:
-            time, entry = line.split(': ', 1)
+            time, entry = line.split(": ", 1)
             time = parse_datetime(time)
         except ValueError:
             continue
@@ -95,7 +95,7 @@ def parse_two():  # slower than parse_one
 def parse_three():  # fastest
     filename = Settings().get_timelog_file()
     for line in open(filename):
-        time, sep, entry = line.partition(': ')
+        time, sep, entry = line.partition(": ")
         if not sep:
             continue
         try:
@@ -108,7 +108,7 @@ def parse_three():  # fastest
 def parse_and_strip():
     filename = Settings().get_timelog_file()
     for line in open(filename):
-        time, sep, entry = line.partition(': ')
+        time, sep, entry = line.partition(": ")
         if not sep:
             continue
         try:
@@ -123,7 +123,7 @@ def parse_and_collect():
     items = []
     filename = Settings().get_timelog_file()
     for line in open(filename):
-        time, sep, entry = line.partition(': ')
+        time, sep, entry = line.partition(": ")
         if not sep:
             continue
         try:
@@ -140,7 +140,7 @@ def parse_and_sort_incorrectly():
     items = []
     filename = Settings().get_timelog_file()
     for line in open(filename):
-        time, sep, entry = line.partition(': ')
+        time, sep, entry = line.partition(": ")
         if not sep:
             continue
         try:
@@ -158,7 +158,7 @@ def parse_and_sort():
     items = []
     filename = Settings().get_timelog_file()
     for line in open(filename):
-        time, sep, entry = line.partition(': ')
+        time, sep, entry = line.partition(": ")
         if not sep:
             continue
         try:
@@ -175,8 +175,8 @@ def parse_and_sort():
 def parse_and_sort_unicode():
     items = []
     filename = Settings().get_timelog_file()
-    for line in open(filename, 'rb').read().decode('UTF-8').splitlines():
-        time, sep, entry = line.partition(': ')
+    for line in open(filename, "rb").read().decode("UTF-8").splitlines():
+        time, sep, entry = line.partition(": ")
         if not sep:
             continue
         try:
@@ -193,15 +193,15 @@ def parse_and_sort_unicode():
 def parse_and_sort_unicode_piecemeal():
     items = []
     filename = Settings().get_timelog_file()
-    for line in open(filename, 'rb'):
-        time, sep, entry = line.partition(b': ')
+    for line in open(filename, "rb"):
+        time, sep, entry = line.partition(b": ")
         if not sep:
             continue
         try:
-            time = parse_datetime(time.decode('ASCII'))
+            time = parse_datetime(time.decode("ASCII"))
         except (ValueError, UnicodeError):
             continue
-        entry = entry.strip().decode('UTF-8')
+        entry = entry.strip().decode("UTF-8")
         items.append((time, entry))
     items.sort(key=itemgetter(0))
     return items
@@ -211,8 +211,8 @@ def parse_and_sort_unicode_piecemeal():
 def parse_and_sort_python3():
     items = []
     filename = Settings().get_timelog_file()
-    for line in open(filename, 'r', encoding='UTF-8'):
-        time, sep, entry = line.partition(': ')
+    for line in open(filename, "r", encoding="UTF-8"):
+        time, sep, entry = line.partition(": ")
         if not sep:
             continue
         try:
@@ -236,5 +236,5 @@ def main():
         benchmark(fn, correct)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

@@ -1,6 +1,7 @@
 """
 Keyring and secrets
 """
+
 import functools
 import logging
 from gettext import gettext as _
@@ -8,17 +9,17 @@ from gettext import gettext as _
 from .utils import require_version
 
 
-require_version('Gtk', '3.0')
-require_version('Secret', '1')
+require_version("Gtk", "3.0")
+require_version("Secret", "1")
 from gi.repository import Gio, GObject, Gtk, Secret
 
 
-log = logging.getLogger('gtimelog.secrets')
+log = logging.getLogger("gtimelog.secrets")
 
 
 def start_smtp_password_lookup(server, username, callback):
     schema = Secret.get_schema(Secret.SchemaType.COMPAT_NETWORK)
-    attrs = dict(user=username, server=server, protocol='smtp')
+    attrs = dict(user=username, server=server, protocol="smtp")
 
     def password_callback(source, result):
         password = Secret.password_lookup_finish(result)
@@ -26,18 +27,18 @@ def start_smtp_password_lookup(server, username, callback):
             log.debug("Found the SMTP password in the keyring.")
         else:
             log.debug("Did not find the SMTP password in the keyring.")
-        callback(password or '')
+        callback(password or "")
 
-    log.debug("Looking up the SMTP password for %s@%s in the keyring.",
-              username, server)
-    Secret.password_lookup(schema, attrs, cancellable=None,
-                           callback=password_callback)
+    log.debug(
+        "Looking up the SMTP password for %s@%s in the keyring.", username, server
+    )
+    Secret.password_lookup(schema, attrs, cancellable=None, callback=password_callback)
 
 
 def set_smtp_password(server, username, password):
     schema = Secret.get_schema(Secret.SchemaType.COMPAT_NETWORK)
-    attrs = dict(user=username, server=server, protocol='smtp')
-    label = '{user}@{server}'.format_map(attrs)
+    attrs = dict(user=username, server=server, protocol="smtp")
+    label = "{user}@{server}".format_map(attrs)
 
     def callback(source, result):
         if not Secret.password_store_finish(result):
@@ -46,9 +47,15 @@ def set_smtp_password(server, username, password):
             log.debug("SMTP password stored in the keyring.")
 
     log.debug("Storing the SMTP password for %s in the keyring.", label)
-    Secret.password_store(schema, attrs, collection=Secret.COLLECTION_DEFAULT,
-                          label=label, password=password, cancellable=None,
-                          callback=callback)
+    Secret.password_store(
+        schema,
+        attrs,
+        collection=Secret.COLLECTION_DEFAULT,
+        label=label,
+        password=password,
+        cancellable=None,
+        callback=callback,
+    )
 
 
 class Authenticator(object):
@@ -68,8 +75,7 @@ class Authenticator(object):
         # NB: we cannot use the simpler Secret.password_lookup_sync() because
         # it won't give us access to the username!
         Secret.Service.get(
-            Secret.ServiceFlags.OPEN_SESSION
-            | Secret.ServiceFlags.LOAD_COLLECTIONS,
+            Secret.ServiceFlags.OPEN_SESSION | Secret.ServiceFlags.LOAD_COLLECTIONS,
             cancellable=None,
             callback=functools.partial(self._find_in_keyring, uri, callback),
         )
@@ -77,11 +83,10 @@ class Authenticator(object):
     def _find_in_keyring(self, uri, callback, source, result):
         service = Secret.Service.get_finish(result)
         schema = Secret.get_schema(Secret.SchemaType.COMPAT_NETWORK)
-        attrs = dict(server=uri.get_host(),
-                     protocol=uri.get_scheme(),
-                     port=str(uri.get_port()))
-        flags = (Secret.SearchFlags.UNLOCK
-                 | Secret.SearchFlags.LOAD_SECRETS)
+        attrs = dict(
+            server=uri.get_host(), protocol=uri.get_scheme(), port=str(uri.get_port())
+        )
+        flags = Secret.SearchFlags.UNLOCK | Secret.SearchFlags.LOAD_SECRETS
 
         def search_callback(source, result):
             items = service.search_finish(result)
@@ -95,33 +100,38 @@ class Authenticator(object):
                 # but cause different data to be returned -- the user will
                 # be forced to launch Seahorse and remove the saved credentials
                 # manually to log in into a different account.
-                log.debug("Found the HTTP password for %s in the keyring.",
-                          items[0].get_label())
-                username = items[0].get_attributes()['user']
+                log.debug(
+                    "Found the HTTP password for %s in the keyring.",
+                    items[0].get_label(),
+                )
+                username = items[0].get_attributes()["user"]
                 password = items[0].get_secret().get_text()
                 if len(items) > 1:
                     # This will never happen.  If you want this to happen,
                     # add Secret.SearchFlags.ALL to the search flags.
-                    log.debug("Ignoring the other %d found passwords.",
-                              len(items) - 1)
+                    log.debug("Ignoring the other %d found passwords.", len(items) - 1)
             else:
-                log.debug("Did not find any HTTP passwords for %s://%s:%s"
-                          " in the keyring.",
-                          uri.get_scheme(), uri.get_host(), uri.get_port())
+                log.debug(
+                    "Did not find any HTTP passwords for %s://%s:%s in the keyring.",
+                    uri.get_scheme(),
+                    uri.get_host(),
+                    uri.get_port(),
+                )
                 username = self.username
                 password = self.password
             callback(username, password)
 
-        service.search(schema, attrs, flags, cancellable=None,
-                       callback=search_callback)
+        service.search(schema, attrs, flags, cancellable=None, callback=search_callback)
 
     def save_to_keyring(self, uri, username, password):
         schema = Secret.get_schema(Secret.SchemaType.COMPAT_NETWORK)
-        attrs = dict(server=uri.get_host(),
-                     protocol=uri.get_scheme(),
-                     port=str(uri.get_port()),
-                     user=username)
-        label = '{user}@{server}:{port}'.format_map(attrs)
+        attrs = dict(
+            server=uri.get_host(),
+            protocol=uri.get_scheme(),
+            port=str(uri.get_port()),
+            user=username,
+        )
+        label = "{user}@{server}:{port}".format_map(attrs)
 
         def password_stored_callback(source, result):
             if not Secret.password_store_finish(result):
@@ -131,8 +141,12 @@ class Authenticator(object):
 
         log.debug("Storing the HTTP password for %s in the keyring.", label)
         Secret.password_store(
-            schema, attrs, collection=Secret.COLLECTION_DEFAULT, label=label,
-            password=password, cancellable=None,
+            schema,
+            attrs,
+            collection=Secret.COLLECTION_DEFAULT,
+            label=label,
+            password=password,
+            cancellable=None,
             callback=password_stored_callback,
         )
 
@@ -164,19 +178,25 @@ class Authenticator(object):
 
             callback(username, password)
 
-        flags = (Gio.AskPasswordFlags.NEED_PASSWORD
-                 | Gio.AskPasswordFlags.NEED_USERNAME
-                 | Gio.AskPasswordFlags.SAVING_SUPPORTED)
+        flags = (
+            Gio.AskPasswordFlags.NEED_PASSWORD
+            | Gio.AskPasswordFlags.NEED_USERNAME
+            | Gio.AskPasswordFlags.SAVING_SUPPORTED
+        )
 
-        mountoperation.connect('reply', on_reply)
+        mountoperation.connect("reply", on_reply)
         mountoperation.set_password_save(Gio.PasswordSave.PERMANENTLY)
-        mountoperation.do_ask_password(mountoperation,
-            _('Authentication is required for "%s"\n'
-              'You need a username and a password to access %s') % (
-                  auth.get_realm(), uri.get_host()),
-            '',
+        mountoperation.do_ask_password(
+            mountoperation,
+            _(
+                'Authentication is required for "%s"\n'
+                "You need a username and a password to access %s"
+            )
+            % (auth.get_realm(), uri.get_host()),
+            "",
             auth.get_realm(),
-            flags)
+            flags,
+        )
 
     def find_password(self, auth, uri, retrying, callback):
         def keyring_callback(username, password):
@@ -205,9 +225,12 @@ class Authenticator(object):
         else:
             self.lookup_in_progress = True
             uri = message.get_uri()
-            self.find_password(auth, uri, retrying,
-                callback=functools.partial(
-                    self.http_auth_finish, message, auth))
+            self.find_password(
+                auth,
+                uri,
+                retrying,
+                callback=functools.partial(self.http_auth_finish, message, auth),
+            )
 
     def http_auth_finish(self, message, auth, username, password):
         if username and password:
