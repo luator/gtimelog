@@ -1912,24 +1912,6 @@ class LogView(Gtk.TextView):
                     (time_to_leave, "time"),
                 )
 
-        if self.office_hours:
-            self.w("\n")
-            hours = datetime.timedelta(hours=self.office_hours)
-            total = total_slacking + total_work
-            total += self.get_current_task_time()
-            if total > hours:
-                self.wfmt(
-                    _("At office today: {0} ({1} overtime)"),
-                    (format_duration(total), "duration"),
-                    (format_duration(total - hours), "duration"),
-                )
-            else:
-                self.wfmt(
-                    _("At office today: {0} ({1} left)"),
-                    (format_duration(total), "duration"),
-                    (format_duration(hours - total), "duration"),
-                )
-
 
 class ReportView(Gtk.TextView):
     timelog = GObject.Property(
