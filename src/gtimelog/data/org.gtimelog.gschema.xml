@@ -73,6 +73,49 @@
             <range min="0" max="24" />
         </key>
 
+        <key name="hours-sunday" type="d">
+            <default>0</default>
+            <summary>Work hours on Sundays</summary>
+            <description>Target hours of work, to be used for estimating time left to work and overtime.</description>
+            <range min="0" max="24" />
+        </key>
+        <key name="hours-monday" type="d">
+            <default>8</default>
+            <summary>Work hours on Mondays</summary>
+            <description>Target hours of work, to be used for estimating time left to work and overtime.</description>
+            <range min="0" max="24" />
+        </key>
+        <key name="hours-tuesday" type="d">
+            <default>8</default>
+            <summary>Work hours on Tuesdays</summary>
+            <description>Target hours of work, to be used for estimating time left to work and overtime.</description>
+            <range min="0" max="24" />
+        </key>
+        <key name="hours-wednesday" type="d">
+            <default>8</default>
+            <summary>Work hours on Wednesdays</summary>
+            <description>Target hours of work, to be used for estimating time left to work and overtime.</description>
+            <range min="0" max="24" />
+        </key>
+        <key name="hours-thursday" type="d">
+            <default>8</default>
+            <summary>Work hours on Thursdays</summary>
+            <description>Target hours of work, to be used for estimating time left to work and overtime.</description>
+            <range min="0" max="24" />
+        </key>
+        <key name="hours-friday" type="d">
+            <default>8</default>
+            <summary>Work hours on Fridays</summary>
+            <description>Target hours of work, to be used for estimating time left to work and overtime.</description>
+            <range min="0" max="24" />
+        </key>
+        <key name="hours-saturday" type="d">
+            <default>0</default>
+            <summary>Work hours on Saturdays</summary>
+            <description>Target hours of work, to be used for estimating time left to work and overtime.</description>
+            <range min="0" max="24" />
+        </key>
+
         <key name="office-hours" type="d">
             <default>9</default>
             <summary>Office hours</summary>

@@ -36,6 +36,15 @@ class Settings(object):
     enable_gtk_completion = True  # False enables gvim-style completion
 
     hours = 8
+
+    hours_sunday = 0
+    hours_monday = 8
+    hours_tuesday = 8
+    hours_wednesday = 8
+    hours_thursday = 8
+    hours_friday = 8
+    hours_saturday = 0
+
     office_hours = 9
     virtual_midnight = datetime.time(2, 0)
 

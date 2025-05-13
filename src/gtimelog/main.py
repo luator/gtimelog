@@ -768,6 +768,39 @@ class Window(Gtk.ApplicationWindow):
             "hours", self.log_view, "hours", Gio.SettingsBindFlags.DEFAULT
         )
         self.gsettings.bind(
+            "hours-sunday", self.log_view, "hours-sunday", Gio.SettingsBindFlags.DEFAULT
+        )
+        self.gsettings.bind(
+            "hours-monday", self.log_view, "hours-monday", Gio.SettingsBindFlags.DEFAULT
+        )
+        self.gsettings.bind(
+            "hours-tuesday",
+            self.log_view,
+            "hours-tuesday",
+            Gio.SettingsBindFlags.DEFAULT,
+        )
+        self.gsettings.bind(
+            "hours-wednesday",
+            self.log_view,
+            "hours-wednesday",
+            Gio.SettingsBindFlags.DEFAULT,
+        )
+        self.gsettings.bind(
+            "hours-thursday",
+            self.log_view,
+            "hours-thursday",
+            Gio.SettingsBindFlags.DEFAULT,
+        )
+        self.gsettings.bind(
+            "hours-friday", self.log_view, "hours-friday", Gio.SettingsBindFlags.DEFAULT
+        )
+        self.gsettings.bind(
+            "hours-saturday",
+            self.log_view,
+            "hours-saturday",
+            Gio.SettingsBindFlags.DEFAULT,
+        )
+        self.gsettings.bind(
             "office-hours", self.log_view, "office-hours", Gio.SettingsBindFlags.DEFAULT
         )
         self.gsettings.bind(
@@ -1597,6 +1630,49 @@ class LogView(Gtk.TextView):
         type=float, default=0, nick="Hours", blurb="Target number of work hours per day"
     )
 
+    hours_sunday = GObject.Property(
+        type=float,
+        default=0,
+        nick="Hours Sunday",
+        blurb="Target number of work hours on Sundays",
+    )
+    hours_monday = GObject.Property(
+        type=float,
+        default=0,
+        nick="Hours Monday",
+        blurb="Target number of work hours on Mondays",
+    )
+    hours_tuesday = GObject.Property(
+        type=float,
+        default=0,
+        nick="Hours Tuesday",
+        blurb="Target number of work hours on Tuesdays",
+    )
+    hours_wednesday = GObject.Property(
+        type=float,
+        default=0,
+        nick="Hours Wednesday",
+        blurb="Target number of work hours on Wednesdays",
+    )
+    hours_thursday = GObject.Property(
+        type=float,
+        default=0,
+        nick="Hours Thursday",
+        blurb="Target number of work hours on Thursdays",
+    )
+    hours_friday = GObject.Property(
+        type=float,
+        default=0,
+        nick="Hours Friday",
+        blurb="Target number of work hours on Fridays",
+    )
+    hours_saturday = GObject.Property(
+        type=float,
+        default=0,
+        nick="Hours Saturday",
+        blurb="Target number of work hours on Saturdays",
+    )
+
     office_hours = GObject.Property(
         type=float,
         default=0,
@@ -1672,12 +1748,14 @@ class LogView(Gtk.TextView):
 
     def get_time_window(self):
         assert self.timelog is not None
-        if self.time_range == "day":
-            return self.timelog.window_for_day(self.date)
-        elif self.time_range == "week":
-            return self.timelog.window_for_week(self.date)
-        elif self.time_range == "month":
-            return self.timelog.window_for_month(self.date)
+        match self.time_range:
+            case "day":
+                return self.timelog.window_for_day(self.date)
+            case "week":
+                return self.timelog.window_for_week(self.date)
+            case "month":
+                return self.timelog.window_for_month(self.date)
+        return None
 
     def get_last_time(self):
         assert self.timelog is not None
@@ -1886,6 +1964,18 @@ class LogView(Gtk.TextView):
         if not self.should_have_extended_footer():
             self._extended_footer = False
             return
+
+        self.wfmt(
+            "\n\nDBG: so: {}, mo: {}, {}, we: {}, {}, fr: {}, {}\n".format(
+                self.hours_sunday,
+                self.hours_monday,
+                self.hours_tuesday,
+                self.hours_wednesday,
+                self.hours_thursday,
+                self.hours_friday,
+                self.hours_saturday,
+            )
+        )
 
         self._extended_footer = True
 
@@ -2116,6 +2206,15 @@ class PreferencesDialog(Gtk.Dialog):
         self.virtual_midnight_entry = virtual_midnight_entry
 
         hours_entry = builder.get_object("hours_entry")
+
+        hours_sunday_entry = builder.get_object("hours_sunday_entry")
+        hours_monday_entry = builder.get_object("hours_monday_entry")
+        hours_tuesday_entry = builder.get_object("hours_tuesday_entry")
+        hours_wednesday_entry = builder.get_object("hours_wednesday_entry")
+        hours_thursday_entry = builder.get_object("hours_thursday_entry")
+        hours_friday_entry = builder.get_object("hours_friday_entry")
+        hours_saturday_entry = builder.get_object("hours_saturday_entry")
+
         office_hours_entry = builder.get_object("office_hours_entry")
         name_entry = builder.get_object("name_entry")
         sender_entry = builder.get_object("sender_entry")
@@ -2129,9 +2228,42 @@ class PreferencesDialog(Gtk.Dialog):
         self.password_entry = builder.get_object("password_entry")
 
         self.gsettings = Gio.Settings.new("org.gtimelog")
+
         self.gsettings.bind(
             "hours", hours_entry, "value", Gio.SettingsBindFlags.DEFAULT
         )
+
+        self.gsettings.bind(
+            "hours-sunday", hours_sunday_entry, "value", Gio.SettingsBindFlags.DEFAULT
+        )
+        self.gsettings.bind(
+            "hours-monday", hours_monday_entry, "value", Gio.SettingsBindFlags.DEFAULT
+        )
+        self.gsettings.bind(
+            "hours-tuesday", hours_tuesday_entry, "value", Gio.SettingsBindFlags.DEFAULT
+        )
+        self.gsettings.bind(
+            "hours-wednesday",
+            hours_wednesday_entry,
+            "value",
+            Gio.SettingsBindFlags.DEFAULT,
+        )
+        self.gsettings.bind(
+            "hours-thursday",
+            hours_thursday_entry,
+            "value",
+            Gio.SettingsBindFlags.DEFAULT,
+        )
+        self.gsettings.bind(
+            "hours-friday", hours_friday_entry, "value", Gio.SettingsBindFlags.DEFAULT
+        )
+        self.gsettings.bind(
+            "hours-saturday",
+            hours_saturday_entry,
+            "value",
+            Gio.SettingsBindFlags.DEFAULT,
+        )
+
         self.gsettings.bind(
             "office-hours", office_hours_entry, "value", Gio.SettingsBindFlags.DEFAULT
         )
