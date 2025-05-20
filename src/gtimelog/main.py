@@ -1,5 +1,6 @@
 """An application for keeping track of your time."""
 
+import calendar
 import sys
 import time
 
@@ -1757,6 +1758,49 @@ class LogView(Gtk.TextView):
                 return self.timelog.window_for_month(self.date)
         return None
 
+    def get_weekday_hours(self, date):
+        match date.weekday():
+            case 0:
+                return self.hours_monday
+            case 1:
+                return self.hours_tuesday
+            case 2:
+                return self.hours_wednesday
+            case 3:
+                return self.hours_thursday
+            case 4:
+                return self.hours_friday
+            case 5:
+                return self.hours_saturday
+            case 6:
+                return self.hours_sunday
+
+    def get_expected_work_hours(self):
+        assert self.timelog is not None
+        match self.time_range:
+            case "day":
+                return self.get_weekday_hours(self.date)
+            case "week":
+                return (
+                    self.hours_sunday
+                    + self.hours_monday
+                    + self.hours_tuesday
+                    + self.hours_wednesday
+                    + self.hours_thursday
+                    + self.hours_friday
+                    + self.hours_saturday
+                )
+            case "month":
+                # iterate over all days of the month given by self.date and sum the
+                # hours
+                _, month_length = calendar.monthrange(self.date.year, self.date.month)
+                total_hours = 0
+                for day in range(1, month_length + 1):
+                    date = datetime.date(self.date.year, self.date.month, day)
+                    total_hours += self.get_weekday_hours(date)
+                return total_hours
+        return None
+
     def get_last_time(self):
         assert self.timelog is not None
         return self.timelog.window.last_time()
@@ -1934,6 +1978,7 @@ class LogView(Gtk.TextView):
         self._footer_mark = buffer.create_mark("footer", buffer.get_end_iter(), True)
         window = self.get_time_window()
         total_work, total_slacking = window.totals()
+        expected_hours = self.get_expected_work_hours()
 
         self.w("\n")
         if self.time_range == "day":
@@ -1961,9 +2006,6 @@ class LogView(Gtk.TextView):
         else:
             self.wfmt(fmt2, *args)
 
-        if not self.should_have_extended_footer():
-            self._extended_footer = False
-            return
 
         self.wfmt(
             "\n\nDBG: so: {}, mo: {}, {}, we: {}, {}, fr: {}, {}\n".format(
@@ -1976,6 +2018,14 @@ class LogView(Gtk.TextView):
                 self.hours_saturday,
             )
         )
+
+        self.wfmt(
+            "\nExpected work hours: {0}\n".format(expected_hours),
+        )
+
+        if not self.should_have_extended_footer():
+            self._extended_footer = False
+            return
 
         self._extended_footer = True
 
