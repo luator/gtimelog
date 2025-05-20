@@ -1,6 +1,7 @@
 """An application for keeping track of your time."""
 
 import calendar
+import datetime
 import sys
 import time
 
@@ -2006,21 +2007,36 @@ class LogView(Gtk.TextView):
         else:
             self.wfmt(fmt2, *args)
 
+        balance = total_work.seconds - expected_hours * 3600
+        if balance < 0:
+            balance_sign = "-"
+            balance = -balance
+        else:
+            balance_sign = "+"
+        balance = datetime.timedelta(seconds=balance)
 
+        fmt_balance = _("Balance: {0}{1}")
+        self.w("\n")
         self.wfmt(
-            "\n\nDBG: so: {}, mo: {}, {}, we: {}, {}, fr: {}, {}\n".format(
-                self.hours_sunday,
-                self.hours_monday,
-                self.hours_tuesday,
-                self.hours_wednesday,
-                self.hours_thursday,
-                self.hours_friday,
-                self.hours_saturday,
-            )
+            fmt_balance,
+            (balance_sign, "duration"),
+            (format_duration(balance), "duration"),
         )
 
+        # self.wfmt(
+        #     "\n\nDBG: so: {}, mo: {}, {}, we: {}, {}, fr: {}, {}\n".format(
+        #         self.hours_sunday,
+        #         self.hours_monday,
+        #         self.hours_tuesday,
+        #         self.hours_wednesday,
+        #         self.hours_thursday,
+        #         self.hours_friday,
+        #         self.hours_saturday,
+        #     )
+        # )
+
         self.wfmt(
-            "\nExpected work hours: {0}\n".format(expected_hours),
+            "\nDBG: Expected work hours today: {0}\n".format(expected_hours),
         )
 
         if not self.should_have_extended_footer():
