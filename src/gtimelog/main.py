@@ -1983,14 +1983,17 @@ class LogView(Gtk.TextView):
 
         self.w("\n")
         if self.time_range == "day":
-            fmt1 = _("Total work done: {0} ({1} this week, {2} per day)")
-            fmt2 = _("Total work done: {0} ({1} this week)")
+            fmt1 = _("Total work done today: {0} ({1} this week, {2} per day)")
+            fmt2 = _("Total work done today: {0} ({1} this week)")
+            fmt_balance = _("Balance today: {0}{1}")
         elif self.time_range == "week":
             fmt1 = _("Total work done this week: {0} ({1} per day)")
             fmt2 = _("Total work done this week: {0}")
+            fmt_balance = _("Balance this week: {0}{1}")
         elif self.time_range == "month":
             fmt1 = _("Total work done this month: {0} ({1} per day)")
             fmt2 = _("Total work done this month: {0}")
+            fmt_balance = _("Balance this month: {0}{1}")
         args = [(format_duration(total_work), "duration")]
         if self.time_range == "day":
             weekly_window = self.timelog.window_for_week(self.date)
@@ -2001,11 +2004,14 @@ class LogView(Gtk.TextView):
         else:
             work_days = window.count_days()
             per_diem = total_work / max(1, work_days)
-        if work_days:
-            args.append((format_duration(per_diem), "duration"))
-            self.wfmt(fmt1, *args)
-        else:
-            self.wfmt(fmt2, *args)
+
+        # if work_days:
+        #     args.append((format_duration(per_diem), "duration"))
+        #     self.wfmt(fmt1, *args)
+        # else:
+        #     self.wfmt(fmt2, *args)
+
+        self.wfmt(fmt2, *args)
 
         balance = total_work.seconds - expected_hours * 3600
         if balance < 0:
@@ -2015,7 +2021,6 @@ class LogView(Gtk.TextView):
             balance_sign = "+"
         balance = datetime.timedelta(seconds=balance)
 
-        fmt_balance = _("Balance: {0}{1}")
         self.w("\n")
         self.wfmt(
             fmt_balance,
