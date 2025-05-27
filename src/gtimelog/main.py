@@ -1235,6 +1235,26 @@ class Window(Gtk.ApplicationWindow):
         mark_time()
         mark_time("on_add_entry")
         entry = self.get_current_task()
+
+        if entry.strip().startswith("/"):
+            cmd = entry[1:].split()
+            match cmd:
+                case ["absent", "today", absence_type]:
+                    date = self.get_today()
+                    print(f"Marking {date} as absent ({absence_type})")
+                case ["absent", date, absence_type]:
+                    try:
+                        date = datetime.datetime.strptime(date, "%Y-%m-%d").date()
+                        print(f"Marking {date} as absent ({absence_type})")
+                    except ValueError:
+                        print(f"Invalid date {date}")
+                case _:
+                    print(f"Unknown command: {entry}")
+
+            self.task_entry.set_text("")
+            self.task_entry.grab_focus()
+            return
+
         entry, now = self.timelog.parse_correction(entry)
         if not entry:
             return
