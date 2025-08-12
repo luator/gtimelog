@@ -618,6 +618,81 @@ def export_overtime_daily_csv(output, breakdown, title_row=True):
         )
 
 
+def overtime_weekly_breakdown(
+    timelog, start_date, end_date, get_expected_hours, absence_filename=None
+):
+    """Return per-week overtime breakdown for a date range (inclusive).
+
+    Weeks are ISO weeks (Monday–Sunday). Each row aggregates expected and worked
+    hours within the portion of the week that overlaps the date range.
+
+    Returns a list of tuples:
+    (iso_year, iso_week, week_start_date, week_end_date, expected_hours, worked_hours, balance_hours)
+    """
+    if start_date > end_date:
+        start_date, end_date = end_date, start_date
+
+    absence_dates = read_absence_dates(absence_filename) if absence_filename else set()
+
+    def expected_hours_for_date(date):
+        if date in absence_dates:
+            return 0.0
+        return get_expected_hours(date)
+
+    from collections import defaultdict
+
+    agg = defaultdict(lambda: {"expected": 0.0, "worked": 0.0, "min": None, "max": None})
+    day = start_date
+    one_day = datetime.timedelta(days=1)
+    while day <= end_date:
+        iso_year, iso_week, _ = day.isocalendar()
+        key = (iso_year, iso_week)
+        a = agg[key]
+        a["expected"] += expected_hours_for_date(day)
+        window = timelog.window_for_day(day)
+        total_work, _ = window.totals()
+        a["worked"] += as_hours(total_work)
+        a["min"] = day if a["min"] is None or day < a["min"] else a["min"]
+        a["max"] = day if a["max"] is None or day > a["max"] else a["max"]
+        day += one_day
+
+    result = []
+    for (iso_year, iso_week), a in sorted(agg.items()):
+        expected = a["expected"]
+        worked = a["worked"]
+        balance = worked - expected
+        week_start = a["min"]
+        week_end = a["max"]
+        result.append((iso_year, iso_week, week_start, week_end, expected, worked, balance))
+    return result
+
+
+def export_overtime_weekly_csv(output, breakdown, title_row=True):
+    """Write weekly overtime breakdown to CSV.
+
+    breakdown is from overtime_weekly_breakdown().
+    Columns: iso week, start, end, expected, worked, balance (hours).
+    """
+    writer = csv.writer(output)
+    if title_row:
+        writer.writerow([
+            "iso week",
+            "start",
+            "end",
+            "expected (hours)",
+            "worked (hours)",
+            "balance (hours)",
+        ])
+    for iso_year, iso_week, week_start, week_end, expected, worked, balance in breakdown:
+        writer.writerow([
+            f"{iso_year}-W{iso_week:02d}",
+            week_start.isoformat(),
+            week_end.isoformat(),
+            f"{expected:.2f}",
+            f"{worked:.2f}",
+            f"{balance:.2f}",
+        ])
+
 class Reports(object):
     """Generation of reports."""
 

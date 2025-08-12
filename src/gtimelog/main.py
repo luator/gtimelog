@@ -94,7 +94,9 @@ from gtimelog.timelog import (
     TimeLog,
     compute_overtime,
     overtime_daily_breakdown,
+    overtime_weekly_breakdown,
     export_overtime_daily_csv,
+    export_overtime_weekly_csv,
     as_minutes,
     different_days,
     next_month,
@@ -1335,7 +1337,8 @@ class Window(Gtk.ApplicationWindow):
         # Simple dialog to ask for start and end dates
         dialog = Gtk.Dialog(title=_("Overtime Report"), transient_for=self)
         dialog.add_button(_("Cancel"), Gtk.ResponseType.CANCEL)
-        dialog.add_button(_("Export CSV"), Gtk.ResponseType.APPLY)
+        dialog.add_button(_("Export daily CSV"), Gtk.ResponseType.APPLY)
+        dialog.add_button(_("Export weekly CSV"), Gtk.ResponseType.ACCEPT)
         dialog.add_button(_("OK"), Gtk.ResponseType.OK)
         box = dialog.get_content_area()
         grid = Gtk.Grid(margin=12, column_spacing=8, row_spacing=8)
@@ -1355,8 +1358,13 @@ class Window(Gtk.ApplicationWindow):
         grid.show_all()
 
         response = dialog.run()
-        export_csv = response == Gtk.ResponseType.APPLY
-        if response not in (Gtk.ResponseType.OK, Gtk.ResponseType.APPLY):
+        export_daily = response == Gtk.ResponseType.APPLY
+        export_weekly = response == Gtk.ResponseType.ACCEPT
+        if response not in (
+            Gtk.ResponseType.OK,
+            Gtk.ResponseType.APPLY,
+            Gtk.ResponseType.ACCEPT,
+        ):
             dialog.destroy()
             return
         start_text = start_entry.get_text().strip()
@@ -1380,7 +1388,7 @@ class Window(Gtk.ApplicationWindow):
         settings = Settings()
         absence_file = settings.get_absence_file()
 
-        if export_csv:
+        if export_daily:
             # Ask user for destination
             chooser = Gtk.FileChooserDialog(
                 title=_("Save Overtime CSV"),
@@ -1390,9 +1398,7 @@ class Window(Gtk.ApplicationWindow):
             chooser.add_button(_("Cancel"), Gtk.ResponseType.CANCEL)
             chooser.add_button(_("Save"), Gtk.ResponseType.OK)
             chooser.set_do_overwrite_confirmation(True)
-            default_name = (
-                f"overtime_{start_date.isoformat()}_{end_date.isoformat()}.csv"
-            )
+            default_name = f"overtime_daily_{start_date.isoformat()}_{end_date.isoformat()}.csv"
             chooser.set_current_name(default_name)
             response2 = chooser.run()
             if response2 == Gtk.ResponseType.OK:
@@ -1415,6 +1421,57 @@ class Window(Gtk.ApplicationWindow):
                     export_overtime_daily_csv(f, breakdown)
             except Exception as e:  # pragma: nocover
                 log.error("Error exporting overtime CSV: %s", e)
+                err = Gtk.MessageDialog(
+                    transient_for=self,
+                    message_type=Gtk.MessageType.ERROR,
+                    buttons=Gtk.ButtonsType.OK,
+                    text=_("Couldn't export CSV: {}.").format(e),
+                )
+                err.run()
+                err.destroy()
+                return
+
+            info = Gtk.MessageDialog(
+                transient_for=self,
+                message_type=Gtk.MessageType.INFO,
+                buttons=Gtk.ButtonsType.OK,
+                text=_("CSV exported"),
+            )
+            info.format_secondary_text(path)
+            info.run()
+            info.destroy()
+            return
+        elif export_weekly:
+            chooser = Gtk.FileChooserDialog(
+                title=_("Save Weekly Overtime CSV"),
+                transient_for=self,
+                action=Gtk.FileChooserAction.SAVE,
+            )
+            chooser.add_button(_("Cancel"), Gtk.ResponseType.CANCEL)
+            chooser.add_button(_("Save"), Gtk.ResponseType.OK)
+            chooser.set_do_overwrite_confirmation(True)
+            default_name = f"overtime_weekly_{start_date.isoformat()}_{end_date.isoformat()}.csv"
+            chooser.set_current_name(default_name)
+            response2 = chooser.run()
+            if response2 == Gtk.ResponseType.OK:
+                path = chooser.get_filename()
+            else:
+                chooser.destroy()
+                return
+            chooser.destroy()
+
+            try:
+                breakdown = overtime_weekly_breakdown(
+                    self.timelog,
+                    start_date,
+                    end_date,
+                    self.log_view.get_weekday_hours,
+                    absence_file,
+                )
+                with open(path, "w", encoding="utf-8", newline="") as f:
+                    export_overtime_weekly_csv(f, breakdown)
+            except Exception as e:  # pragma: nocover
+                log.error("Error exporting weekly overtime CSV: %s", e)
                 err = Gtk.MessageDialog(
                     transient_for=self,
                     message_type=Gtk.MessageType.ERROR,
