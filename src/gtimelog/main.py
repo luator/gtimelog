@@ -92,6 +92,7 @@ from gtimelog.timelog import (
     Reports,
     TaskList,
     TimeLog,
+    compute_overtime,
     as_minutes,
     different_days,
     next_month,
@@ -545,6 +546,7 @@ class Window(Gtk.ApplicationWindow):
             "add-entry",
             "edit-last-entry",
             "report",
+            "overtime-report",
             "send-report",
             "cancel-report",
         ]
@@ -1326,6 +1328,99 @@ class Window(Gtk.ApplicationWindow):
                 self.report_view.time_range, self.report_view.date, recipient
             )
             self.on_cancel_report()
+
+    def on_overtime_report(self, action, parameter):
+        # Simple dialog to ask for start and end dates
+        dialog = Gtk.Dialog(title=_("Overtime Report"), transient_for=self)
+        dialog.add_button(_("Cancel"), Gtk.ResponseType.CANCEL)
+        dialog.add_button(_("OK"), Gtk.ResponseType.OK)
+        box = dialog.get_content_area()
+        grid = Gtk.Grid(margin=12, column_spacing=8, row_spacing=8)
+        box.add(grid)
+        start_label = Gtk.Label(label=_("Start date (YYYY-MM-DD)"), xalign=0)
+        end_label = Gtk.Label(label=_("End date (YYYY-MM-DD)"), xalign=0)
+        start_entry = Gtk.Entry()
+        end_entry = Gtk.Entry()
+        today = self.get_today()
+        first_of_month = today.replace(day=1)
+        start_entry.set_text(first_of_month.isoformat())
+        end_entry.set_text(today.isoformat())
+        grid.attach(start_label, 0, 0, 1, 1)
+        grid.attach(start_entry, 1, 0, 1, 1)
+        grid.attach(end_label, 0, 1, 1, 1)
+        grid.attach(end_entry, 1, 1, 1, 1)
+        grid.show_all()
+
+        response = dialog.run()
+        if response != Gtk.ResponseType.OK:
+            dialog.destroy()
+            return
+        start_text = start_entry.get_text().strip()
+        end_text = end_entry.get_text().strip()
+        dialog.destroy()
+
+        try:
+            start_date = datetime.datetime.strptime(start_text, "%Y-%m-%d").date()
+            end_date = datetime.datetime.strptime(end_text, "%Y-%m-%d").date()
+        except ValueError:
+            err = Gtk.MessageDialog(
+                transient_for=self,
+                message_type=Gtk.MessageType.ERROR,
+                buttons=Gtk.ButtonsType.OK,
+                text=_("Invalid date format. Use YYYY-MM-DD."),
+            )
+            err.run()
+            err.destroy()
+            return
+
+        # Compute overtime
+        settings = Settings()
+        absence_file = settings.get_absence_file()
+        try:
+            result = compute_overtime(
+                self.timelog, start_date, end_date, settings, absence_file
+            )
+        except Exception as e:  # pragma: nocover (defensive UI path)
+            log.error("Error computing overtime: %s", e)
+            err = Gtk.MessageDialog(
+                transient_for=self,
+                message_type=Gtk.MessageType.ERROR,
+                buttons=Gtk.ButtonsType.OK,
+                text=_("Couldn't compute overtime: {}.").format(e),
+            )
+            err.run()
+            err.destroy()
+            return
+
+        # Format results
+        def fmt(td):
+            return format_duration(td)
+
+        balance = result["balance"]
+        sign = "+" if balance >= datetime.timedelta(0) else "-"
+        summary = (
+            _("Overtime report for {start} to {end}\n\n")
+            + _("Expected: {expected}\n")
+            + _("Worked:   {worked}\n")
+            + _("Balance:  {sign}{balance}\n")
+        ).format(
+            start=start_date.isoformat(),
+            end=end_date.isoformat(),
+            expected=fmt(result["expected"]),
+            worked=fmt(result["worked"]),
+            sign=sign,
+            balance=fmt(abs(balance)),
+        )
+
+        info = Gtk.MessageDialog(
+            transient_for=self,
+            message_type=Gtk.MessageType.INFO,
+            buttons=Gtk.ButtonsType.OK,
+            text=_("Overtime Report"),
+        )
+        info.format_secondary_text(summary)
+        info.run()
+        info.destroy()
 
     def send_email(self, sender, recipient, subject, body):
         smtp_server = self.gsettings.get_string("smtp-server")

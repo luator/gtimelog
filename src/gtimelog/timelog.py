@@ -493,6 +493,87 @@ class Exports(object):
         writer.writerows(items)
 
 
+def read_absence_dates(filename):
+    """Parse absence file into a set of dates.
+
+    Each non-empty line is expected to start with an ISO date (YYYY-MM-DD),
+    followed by a colon and an optional description. Lines that do not start
+    with a valid date are ignored.
+    """
+    dates = set()
+    try:
+        with open(filename, encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if not line or line.startswith("#"):
+                    continue
+                date_str = line.split(":", 1)[0].strip()
+                try:
+                    d = datetime.datetime.strptime(date_str, "%Y-%m-%d").date()
+                except ValueError:
+                    continue
+                dates.add(d)
+    except OSError:
+        # If the absence file is missing, treat as no absences
+        pass
+    return dates
+
+
+def compute_overtime(timelog, start_date, end_date, settings, absence_filename=None):
+    """Compute overtime between two dates (inclusive).
+
+    - Uses per-weekday expected hours from `settings` (hours_monday .. hours_sunday).
+    - If a date is present in the absence file, expected hours for that day are 0.
+    - Logged work time comes from the timelog's entries (slacking excluded).
+
+    Returns a dict with timedelta totals: {"expected": td, "worked": td, "balance": td}.
+    """
+    if start_date > end_date:
+        start_date, end_date = end_date, start_date
+
+    # Build absence set
+    if absence_filename is None:
+        absence_dates = set()
+    else:
+        absence_dates = read_absence_dates(absence_filename)
+
+    # Helper to get expected hours for a specific date
+    def expected_hours_for_date(date):
+        if date in absence_dates:
+            return 0.0
+        weekday = date.weekday()
+        if weekday == 0:
+            return float(getattr(settings, "hours_monday", 0))
+        if weekday == 1:
+            return float(getattr(settings, "hours_tuesday", 0))
+        if weekday == 2:
+            return float(getattr(settings, "hours_wednesday", 0))
+        if weekday == 3:
+            return float(getattr(settings, "hours_thursday", 0))
+        if weekday == 4:
+            return float(getattr(settings, "hours_friday", 0))
+        if weekday == 5:
+            return float(getattr(settings, "hours_saturday", 0))
+        return float(getattr(settings, "hours_sunday", 0))
+
+    # Sum expected seconds over all dates in range
+    expected_seconds = 0
+    day = start_date
+    one_day = datetime.timedelta(days=1)
+    while day <= end_date:
+        expected_seconds += int(expected_hours_for_date(day) * 3600)
+        day += one_day
+
+    # Compute worked total using a single window and excluding slacking
+    window = timelog.window_for_date_range(start_date, end_date)
+    total_work, _total_slacking = window.totals()
+
+    expected = datetime.timedelta(seconds=expected_seconds)
+    worked = total_work
+    balance = worked - expected
+    return {"expected": expected, "worked": worked, "balance": balance}
+
+
 class Reports(object):
     """Generation of reports."""
 

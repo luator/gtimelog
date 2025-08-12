@@ -48,6 +48,10 @@
         <attribute name="label" translatable="yes">Report...</attribute>
         <attribute name="action">win.report</attribute>
       </item>
+      <item>
+        <attribute name="label" translatable="yes">Overtime report...</attribute>
+        <attribute name="action">win.overtime-report</attribute>
+      </item>
     </section>
     <section>
       <item>
