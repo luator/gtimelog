@@ -519,10 +519,12 @@ def read_absence_dates(filename):
     return dates
 
 
-def compute_overtime(timelog, start_date, end_date, settings, absence_filename=None):
+def compute_overtime(
+    timelog, start_date, end_date, get_expected_hours, absence_filename=None
+):
     """Compute overtime between two dates (inclusive).
 
-    - Uses per-weekday expected hours from `settings` (hours_monday .. hours_sunday).
+    - Uses per-weekday expected hours from `get_expected_hours` (hours_monday .. hours_sunday).
     - If a date is present in the absence file, expected hours for that day are 0.
     - Logged work time comes from the timelog's entries (slacking excluded).
 
@@ -541,20 +543,7 @@ def compute_overtime(timelog, start_date, end_date, settings, absence_filename=N
     def expected_hours_for_date(date):
         if date in absence_dates:
             return 0.0
-        weekday = date.weekday()
-        if weekday == 0:
-            return float(getattr(settings, "hours_monday", 0))
-        if weekday == 1:
-            return float(getattr(settings, "hours_tuesday", 0))
-        if weekday == 2:
-            return float(getattr(settings, "hours_wednesday", 0))
-        if weekday == 3:
-            return float(getattr(settings, "hours_thursday", 0))
-        if weekday == 4:
-            return float(getattr(settings, "hours_friday", 0))
-        if weekday == 5:
-            return float(getattr(settings, "hours_saturday", 0))
-        return float(getattr(settings, "hours_sunday", 0))
+        return get_expected_hours(date)
 
     # Sum expected seconds over all dates in range
     expected_seconds = 0
@@ -575,7 +564,7 @@ def compute_overtime(timelog, start_date, end_date, settings, absence_filename=N
 
 
 def overtime_daily_breakdown(
-    timelog, start_date, end_date, settings, absence_filename=None
+    timelog, start_date, end_date, get_expected_hours, absence_filename=None
 ):
     """Return per-day overtime breakdown for a date range (inclusive).
 
@@ -585,27 +574,12 @@ def overtime_daily_breakdown(
     if start_date > end_date:
         start_date, end_date = end_date, start_date
 
-    absence_dates = (
-        read_absence_dates(absence_filename) if absence_filename else set()
-    )
+    absence_dates = read_absence_dates(absence_filename) if absence_filename else set()
 
     def expected_hours_for_date(date):
         if date in absence_dates:
             return 0.0
-        weekday = date.weekday()
-        if weekday == 0:
-            return float(getattr(settings, "hours_monday", 0))
-        if weekday == 1:
-            return float(getattr(settings, "hours_tuesday", 0))
-        if weekday == 2:
-            return float(getattr(settings, "hours_wednesday", 0))
-        if weekday == 3:
-            return float(getattr(settings, "hours_thursday", 0))
-        if weekday == 4:
-            return float(getattr(settings, "hours_friday", 0))
-        if weekday == 5:
-            return float(getattr(settings, "hours_saturday", 0))
-        return float(getattr(settings, "hours_sunday", 0))
+        return get_expected_hours(date)
 
     results = []
     day = start_date
@@ -629,9 +603,19 @@ def export_overtime_daily_csv(output, breakdown, title_row=True):
     """
     writer = csv.writer(output)
     if title_row:
-        writer.writerow(["date", "expected (hours)", "worked (hours)", "balance (hours)"])
+        writer.writerow(
+            ["date", "weekday", "expected (hours)", "worked (hours)", "balance (hours)"]
+        )
     for date, expected, worked, balance in breakdown:
-        writer.writerow([date.isoformat(), f"{expected:.2f}", f"{worked:.2f}", f"{balance:.2f}"])
+        writer.writerow(
+            [
+                date.isoformat(),
+                date.weekday(),
+                f"{expected:.2f}",
+                f"{worked:.2f}",
+                f"{balance:.2f}",
+            ]
+        )
 
 
 class Reports(object):

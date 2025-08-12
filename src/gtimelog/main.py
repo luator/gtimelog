@@ -1390,7 +1390,9 @@ class Window(Gtk.ApplicationWindow):
             chooser.add_button(_("Cancel"), Gtk.ResponseType.CANCEL)
             chooser.add_button(_("Save"), Gtk.ResponseType.OK)
             chooser.set_do_overwrite_confirmation(True)
-            default_name = f"overtime_{start_date.isoformat()}_{end_date.isoformat()}.csv"
+            default_name = (
+                f"overtime_{start_date.isoformat()}_{end_date.isoformat()}.csv"
+            )
             chooser.set_current_name(default_name)
             response2 = chooser.run()
             if response2 == Gtk.ResponseType.OK:
@@ -1403,7 +1405,11 @@ class Window(Gtk.ApplicationWindow):
             # Compute breakdown and write CSV
             try:
                 breakdown = overtime_daily_breakdown(
-                    self.timelog, start_date, end_date, settings, absence_file
+                    self.timelog,
+                    start_date,
+                    end_date,
+                    self.log_view.get_weekday_hours,
+                    absence_file,
                 )
                 with open(path, "w", encoding="utf-8", newline="") as f:
                     export_overtime_daily_csv(f, breakdown)
@@ -1433,7 +1439,11 @@ class Window(Gtk.ApplicationWindow):
             # Compute overtime summary
             try:
                 result = compute_overtime(
-                    self.timelog, start_date, end_date, settings, absence_file
+                    self.timelog,
+                    start_date,
+                    end_date,
+                    self.log_view.get_weekday_hours,
+                    absence_file,
                 )
             except Exception as e:  # pragma: nocover (defensive UI path)
                 log.error("Error computing overtime: %s", e)
