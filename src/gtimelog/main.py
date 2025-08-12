@@ -1242,10 +1242,12 @@ class Window(Gtk.ApplicationWindow):
                 case ["absent", "today", absence_type]:
                     date = self.get_today()
                     print(f"Marking {date} as absent ({absence_type})")
+                    self.write_absence(date, absence_type)
                 case ["absent", date, absence_type]:
                     try:
                         date = datetime.datetime.strptime(date, "%Y-%m-%d").date()
                         print(f"Marking {date} as absent ({absence_type})")
+                        self.write_absence(date, absence_type)
                     except ValueError:
                         print(f"Invalid date {date}")
                 case _:
@@ -1369,6 +1371,15 @@ class Window(Gtk.ApplicationWindow):
             record.record(report_kind, date, recipient)
         except IOError as e:
             log.error(_("Couldn't append to {}: {}").format(record.filename, e))
+
+    def write_absence(self, date: datetime.date, absence_type: str):
+        """Append an absence entry to absence.txt in the data directory."""
+        try:
+            absence_path = Settings().get_absence_file()
+            with open(absence_path, "a", encoding="utf-8") as f:
+                f.write(f"{date.isoformat()}: {absence_type}\n")
+        except OSError as e:
+            log.error(_("Couldn't write absence entry: %s"), e)
 
     def on_cancel_report(self, action=None, parameter=None):
         if self.main_stack.get_visible_child_name() != "report":
