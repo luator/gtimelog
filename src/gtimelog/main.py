@@ -196,6 +196,7 @@ class Application(Gtk.Application):
             "about",
             "quit",
             "edit-log",
+            "edit-absence",
             "edit-tasks",
             "refresh-tasks",
         ]
@@ -357,6 +358,10 @@ class Application(Gtk.Application):
 
     def on_edit_log(self, action, parameter):
         filename = Settings().get_timelog_file()
+        self.open_in_editor(filename)
+
+    def on_edit_absence(self, action, parameter):
+        filename = Settings().get_absence_file()
         self.open_in_editor(filename)
 
     def on_edit_tasks(self, action, parameter):
