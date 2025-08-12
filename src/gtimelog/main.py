@@ -93,6 +93,8 @@ from gtimelog.timelog import (
     TaskList,
     TimeLog,
     compute_overtime,
+    overtime_daily_breakdown,
+    export_overtime_daily_csv,
     as_minutes,
     different_days,
     next_month,
@@ -1333,6 +1335,7 @@ class Window(Gtk.ApplicationWindow):
         # Simple dialog to ask for start and end dates
         dialog = Gtk.Dialog(title=_("Overtime Report"), transient_for=self)
         dialog.add_button(_("Cancel"), Gtk.ResponseType.CANCEL)
+        dialog.add_button(_("Export CSV"), Gtk.ResponseType.APPLY)
         dialog.add_button(_("OK"), Gtk.ResponseType.OK)
         box = dialog.get_content_area()
         grid = Gtk.Grid(margin=12, column_spacing=8, row_spacing=8)
@@ -1352,7 +1355,8 @@ class Window(Gtk.ApplicationWindow):
         grid.show_all()
 
         response = dialog.run()
-        if response != Gtk.ResponseType.OK:
+        export_csv = response == Gtk.ResponseType.APPLY
+        if response not in (Gtk.ResponseType.OK, Gtk.ResponseType.APPLY):
             dialog.destroy()
             return
         start_text = start_entry.get_text().strip()
@@ -1373,24 +1377,75 @@ class Window(Gtk.ApplicationWindow):
             err.destroy()
             return
 
-        # Compute overtime
         settings = Settings()
         absence_file = settings.get_absence_file()
-        try:
-            result = compute_overtime(
-                self.timelog, start_date, end_date, settings, absence_file
-            )
-        except Exception as e:  # pragma: nocover (defensive UI path)
-            log.error("Error computing overtime: %s", e)
-            err = Gtk.MessageDialog(
+
+        if export_csv:
+            # Ask user for destination
+            chooser = Gtk.FileChooserDialog(
+                title=_("Save Overtime CSV"),
                 transient_for=self,
-                message_type=Gtk.MessageType.ERROR,
-                buttons=Gtk.ButtonsType.OK,
-                text=_("Couldn't compute overtime: {}.").format(e),
+                action=Gtk.FileChooserAction.SAVE,
             )
-            err.run()
-            err.destroy()
+            chooser.add_button(_("Cancel"), Gtk.ResponseType.CANCEL)
+            chooser.add_button(_("Save"), Gtk.ResponseType.OK)
+            chooser.set_do_overwrite_confirmation(True)
+            default_name = f"overtime_{start_date.isoformat()}_{end_date.isoformat()}.csv"
+            chooser.set_current_name(default_name)
+            response2 = chooser.run()
+            if response2 == Gtk.ResponseType.OK:
+                path = chooser.get_filename()
+            else:
+                chooser.destroy()
+                return
+            chooser.destroy()
+
+            # Compute breakdown and write CSV
+            try:
+                breakdown = overtime_daily_breakdown(
+                    self.timelog, start_date, end_date, settings, absence_file
+                )
+                with open(path, "w", encoding="utf-8", newline="") as f:
+                    export_overtime_daily_csv(f, breakdown)
+            except Exception as e:  # pragma: nocover
+                log.error("Error exporting overtime CSV: %s", e)
+                err = Gtk.MessageDialog(
+                    transient_for=self,
+                    message_type=Gtk.MessageType.ERROR,
+                    buttons=Gtk.ButtonsType.OK,
+                    text=_("Couldn't export CSV: {}.").format(e),
+                )
+                err.run()
+                err.destroy()
+                return
+
+            info = Gtk.MessageDialog(
+                transient_for=self,
+                message_type=Gtk.MessageType.INFO,
+                buttons=Gtk.ButtonsType.OK,
+                text=_("CSV exported"),
+            )
+            info.format_secondary_text(path)
+            info.run()
+            info.destroy()
             return
+        else:
+            # Compute overtime summary
+            try:
+                result = compute_overtime(
+                    self.timelog, start_date, end_date, settings, absence_file
+                )
+            except Exception as e:  # pragma: nocover (defensive UI path)
+                log.error("Error computing overtime: %s", e)
+                err = Gtk.MessageDialog(
+                    transient_for=self,
+                    message_type=Gtk.MessageType.ERROR,
+                    buttons=Gtk.ButtonsType.OK,
+                    text=_("Couldn't compute overtime: {}.").format(e),
+                )
+                err.run()
+                err.destroy()
+                return
 
         # Format results
         def fmt(td):

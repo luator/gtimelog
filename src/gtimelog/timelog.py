@@ -574,6 +574,66 @@ def compute_overtime(timelog, start_date, end_date, settings, absence_filename=N
     return {"expected": expected, "worked": worked, "balance": balance}
 
 
+def overtime_daily_breakdown(
+    timelog, start_date, end_date, settings, absence_filename=None
+):
+    """Return per-day overtime breakdown for a date range (inclusive).
+
+    Returns a list of tuples: (date, expected_hours, worked_hours, balance_hours),
+    where hours are floats.
+    """
+    if start_date > end_date:
+        start_date, end_date = end_date, start_date
+
+    absence_dates = (
+        read_absence_dates(absence_filename) if absence_filename else set()
+    )
+
+    def expected_hours_for_date(date):
+        if date in absence_dates:
+            return 0.0
+        weekday = date.weekday()
+        if weekday == 0:
+            return float(getattr(settings, "hours_monday", 0))
+        if weekday == 1:
+            return float(getattr(settings, "hours_tuesday", 0))
+        if weekday == 2:
+            return float(getattr(settings, "hours_wednesday", 0))
+        if weekday == 3:
+            return float(getattr(settings, "hours_thursday", 0))
+        if weekday == 4:
+            return float(getattr(settings, "hours_friday", 0))
+        if weekday == 5:
+            return float(getattr(settings, "hours_saturday", 0))
+        return float(getattr(settings, "hours_sunday", 0))
+
+    results = []
+    day = start_date
+    one_day = datetime.timedelta(days=1)
+    while day <= end_date:
+        expected = expected_hours_for_date(day)
+        window = timelog.window_for_day(day)
+        total_work, _ = window.totals()
+        worked = as_hours(total_work)
+        balance = worked - expected
+        results.append((day, expected, worked, balance))
+        day += one_day
+    return results
+
+
+def export_overtime_daily_csv(output, breakdown, title_row=True):
+    """Write overtime breakdown to a CSV file-like object.
+
+    breakdown is the list from overtime_daily_breakdown().
+    Columns: date, expected (hours), worked (hours), balance (hours).
+    """
+    writer = csv.writer(output)
+    if title_row:
+        writer.writerow(["date", "expected (hours)", "worked (hours)", "balance (hours)"])
+    for date, expected, worked, balance in breakdown:
+        writer.writerow([date.isoformat(), f"{expected:.2f}", f"{worked:.2f}", f"{balance:.2f}"])
+
+
 class Reports(object):
     """Generation of reports."""
 
