@@ -1341,8 +1341,14 @@ class Window(Gtk.ApplicationWindow):
         dialog.add_button(_("Export weekly CSV"), Gtk.ResponseType.ACCEPT)
         dialog.add_button(_("OK"), Gtk.ResponseType.OK)
         box = dialog.get_content_area()
-        grid = Gtk.Grid(margin=12, column_spacing=8, row_spacing=8)
-        box.add(grid)
+        container = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        container.set_margin_top(12)
+        container.set_margin_bottom(12)
+        container.set_margin_start(12)
+        container.set_margin_end(12)
+        box.add(container)
+        grid = Gtk.Grid(column_spacing=8, row_spacing=8)
+        container.pack_start(grid, False, False, 0)
         start_label = Gtk.Label(label=_("Start date (YYYY-MM-DD)"), xalign=0)
         end_label = Gtk.Label(label=_("End date (YYYY-MM-DD)"), xalign=0)
         start_entry = Gtk.Entry()
@@ -1355,7 +1361,80 @@ class Window(Gtk.ApplicationWindow):
         grid.attach(start_entry, 1, 0, 1, 1)
         grid.attach(end_label, 0, 1, 1, 1)
         grid.attach(end_entry, 1, 1, 1, 1)
-        grid.show_all()
+        # Weekly breakdown preview
+        preview_label = Gtk.Label(label=_("Weekly breakdown (preview)"), xalign=0)
+        container.pack_start(preview_label, False, False, 0)
+        scroller = Gtk.ScrolledWindow()
+        scroller.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+        scroller.set_hexpand(True)
+        scroller.set_vexpand(True)
+        container.pack_start(scroller, True, True, 0)
+        # iso week, start, end, expected, worked, balance (all strings)
+        preview_model = Gtk.ListStore(str, str, str, str, str, str)
+        preview_view = Gtk.TreeView(model=preview_model)
+        for i, title in enumerate(
+            [
+                _("ISO week"),
+                _("Start"),
+                _("End"),
+                _("Expected (h)"),
+                _("Worked (h)"),
+                _("Balance (h)"),
+            ]
+        ):
+            renderer = Gtk.CellRendererText()
+            column = Gtk.TreeViewColumn(title, renderer, text=i)
+            preview_view.append_column(column)
+        scroller.add(preview_view)
+        # Totals row
+        totals_label = Gtk.Label(xalign=0)
+        container.pack_start(totals_label, False, False, 0)
+        container.show_all()
+
+        # Prepare preview updater
+        settings = Settings()
+        absence_file = settings.get_absence_file()
+
+        def update_preview(*args):
+            text_a = start_entry.get_text().strip()
+            text_b = end_entry.get_text().strip()
+            try:
+                a = datetime.datetime.strptime(text_a, "%Y-%m-%d").date()
+                b = datetime.datetime.strptime(text_b, "%Y-%m-%d").date()
+            except ValueError:
+                preview_model.clear()
+                totals_label.set_text("")
+                return
+            breakdown = overtime_weekly_breakdown(
+                self.timelog, a, b, self.log_view.get_weekday_hours, absence_file
+            )
+            preview_model.clear()
+            total_expected = 0.0
+            total_worked = 0.0
+            for iso_year, iso_week, week_start, week_end, exp, work, bal in breakdown:
+                total_expected += exp
+                total_worked += work
+                preview_model.append(
+                    [
+                        f"{iso_year}-W{iso_week:02d}",
+                        week_start.isoformat(),
+                        week_end.isoformat(),
+                        f"{exp:.2f}",
+                        f"{work:.2f}",
+                        f"{bal:.2f}",
+                    ]
+                )
+            total_balance = total_worked - total_expected
+            sign = "+" if total_balance >= 0 else "-"
+            totals_label.set_text(
+                _(
+                    "Totals — Expected: {exp:.2f} h   Worked: {work:.2f} h   Balance: {sign}{bal:.2f} h"
+                ).format(exp=total_expected, work=total_worked, sign=sign, bal=abs(total_balance))
+            )
+
+        start_entry.connect("changed", update_preview)
+        end_entry.connect("changed", update_preview)
+        update_preview()
 
         response = dialog.run()
         export_daily = response == Gtk.ResponseType.APPLY
@@ -1365,6 +1444,9 @@ class Window(Gtk.ApplicationWindow):
             Gtk.ResponseType.APPLY,
             Gtk.ResponseType.ACCEPT,
         ):
+            dialog.destroy()
+            return
+        if response == Gtk.ResponseType.OK:
             dialog.destroy()
             return
         start_text = start_entry.get_text().strip()
@@ -1492,57 +1574,7 @@ class Window(Gtk.ApplicationWindow):
             info.run()
             info.destroy()
             return
-        else:
-            # Compute overtime summary
-            try:
-                result = compute_overtime(
-                    self.timelog,
-                    start_date,
-                    end_date,
-                    self.log_view.get_weekday_hours,
-                    absence_file,
-                )
-            except Exception as e:  # pragma: nocover (defensive UI path)
-                log.error("Error computing overtime: %s", e)
-                err = Gtk.MessageDialog(
-                    transient_for=self,
-                    message_type=Gtk.MessageType.ERROR,
-                    buttons=Gtk.ButtonsType.OK,
-                    text=_("Couldn't compute overtime: {}.").format(e),
-                )
-                err.run()
-                err.destroy()
-                return
-
-        # Format results
-        def fmt(td):
-            return format_duration(td)
-
-        balance = result["balance"]
-        sign = "+" if balance >= datetime.timedelta(0) else "-"
-        summary = (
-            _("Overtime report for {start} to {end}\n\n")
-            + _("Expected: {expected}\n")
-            + _("Worked:   {worked}\n")
-            + _("Balance:  {sign}{balance}\n")
-        ).format(
-            start=start_date.isoformat(),
-            end=end_date.isoformat(),
-            expected=fmt(result["expected"]),
-            worked=fmt(result["worked"]),
-            sign=sign,
-            balance=fmt(abs(balance)),
-        )
-
-        info = Gtk.MessageDialog(
-            transient_for=self,
-            message_type=Gtk.MessageType.INFO,
-            buttons=Gtk.ButtonsType.OK,
-            text=_("Overtime Report"),
-        )
-        info.format_secondary_text(summary)
-        info.run()
-        info.destroy()
+        # No additional summary dialog; totals are already visible in the first dialog
 
     def send_email(self, sender, recipient, subject, body):
         smtp_server = self.gsettings.get_string("smtp-server")
