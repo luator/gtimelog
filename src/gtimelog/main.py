@@ -1336,6 +1336,8 @@ class Window(Gtk.ApplicationWindow):
     def on_overtime_report(self, action, parameter):
         # Simple dialog to ask for start and end dates
         dialog = Gtk.Dialog(title=_("Overtime Report"), transient_for=self)
+        # Make the dialog larger (especially taller) to show more rows by default
+        dialog.set_default_size(720, 640)
         dialog.add_button(_("Export daily CSV"), Gtk.ResponseType.APPLY)
         dialog.add_button(_("Export weekly CSV"), Gtk.ResponseType.ACCEPT)
         dialog.add_button(_("Close"), Gtk.ResponseType.OK)
