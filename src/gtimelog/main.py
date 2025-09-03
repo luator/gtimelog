@@ -1355,7 +1355,7 @@ class Window(Gtk.ApplicationWindow):
         today = self.get_today()
         first_of_month = today.replace(day=1)
         start_entry.set_text(first_of_month.isoformat())
-        end_entry.set_text(today.isoformat())
+        end_entry.set_text((today - datetime.timedelta(days=1)).isoformat())
         grid.attach(start_label, 0, 0, 1, 1)
         grid.attach(start_entry, 1, 0, 1, 1)
         grid.attach(end_label, 0, 1, 1, 1)
