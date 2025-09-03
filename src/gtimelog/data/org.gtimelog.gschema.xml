@@ -206,6 +206,12 @@
             <description>If true, the task entry will use the standard GTK+ completion.  If false, it'll only use the custom prefix completion on PageUp/PageDown.</description>
         </key>
 
+        <key name="overtime-start-date" type="s">
+            <default>""</default>
+            <summary>Overtime report start date</summary>
+            <description>Last used start date for the overtime report dialog in YYYY-MM-DD format. Empty string means use the default (first day of the current month).</description>
+        </key>
+
     </schema>
 
 </schemalist>

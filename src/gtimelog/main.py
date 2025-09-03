@@ -1354,7 +1354,21 @@ class Window(Gtk.ApplicationWindow):
         end_entry = Gtk.Entry()
         today = self.get_today()
         first_of_month = today.replace(day=1)
-        start_entry.set_text(first_of_month.isoformat())
+        # Load previously used start date from settings if available
+        saved_start = ""
+        try:
+            saved_start = self.gsettings.get_string("overtime-start-date")
+        except Exception:
+            saved_start = ""
+        if saved_start:
+            try:
+                # Validate saved value
+                datetime.datetime.strptime(saved_start, "%Y-%m-%d").date()
+                start_entry.set_text(saved_start)
+            except ValueError:
+                start_entry.set_text(first_of_month.isoformat())
+        else:
+            start_entry.set_text(first_of_month.isoformat())
         end_entry.set_text((today - datetime.timedelta(days=1)).isoformat())
         grid.attach(start_label, 0, 0, 1, 1)
         grid.attach(start_entry, 1, 0, 1, 1)
@@ -1438,11 +1452,22 @@ class Window(Gtk.ApplicationWindow):
         response = dialog.run()
         export_daily = response == Gtk.ResponseType.APPLY
         export_weekly = response == Gtk.ResponseType.ACCEPT
+        # Read user-entered values and persist start date if valid
+        start_text = start_entry.get_text().strip()
+        end_text = end_entry.get_text().strip()
+        # Persist chosen start date for future openings
+        try:
+            _persist_date = datetime.datetime.strptime(start_text, "%Y-%m-%d").date()
+        except ValueError:
+            pass
+        else:
+            try:
+                self.gsettings.set_string("overtime-start-date", _persist_date.isoformat())
+            except Exception:
+                pass  # pragma: nocover - schema may be unavailable in tests
         if response == Gtk.ResponseType.OK:
             dialog.destroy()
             return
-        start_text = start_entry.get_text().strip()
-        end_text = end_entry.get_text().strip()
         dialog.destroy()
 
         try:
