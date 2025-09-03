@@ -1336,10 +1336,9 @@ class Window(Gtk.ApplicationWindow):
     def on_overtime_report(self, action, parameter):
         # Simple dialog to ask for start and end dates
         dialog = Gtk.Dialog(title=_("Overtime Report"), transient_for=self)
-        dialog.add_button(_("Cancel"), Gtk.ResponseType.CANCEL)
         dialog.add_button(_("Export daily CSV"), Gtk.ResponseType.APPLY)
         dialog.add_button(_("Export weekly CSV"), Gtk.ResponseType.ACCEPT)
-        dialog.add_button(_("OK"), Gtk.ResponseType.OK)
+        dialog.add_button(_("Close"), Gtk.ResponseType.OK)
         box = dialog.get_content_area()
         container = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         container.set_margin_top(12)
@@ -1439,13 +1438,6 @@ class Window(Gtk.ApplicationWindow):
         response = dialog.run()
         export_daily = response == Gtk.ResponseType.APPLY
         export_weekly = response == Gtk.ResponseType.ACCEPT
-        if response not in (
-            Gtk.ResponseType.OK,
-            Gtk.ResponseType.APPLY,
-            Gtk.ResponseType.ACCEPT,
-        ):
-            dialog.destroy()
-            return
         if response == Gtk.ResponseType.OK:
             dialog.destroy()
             return
