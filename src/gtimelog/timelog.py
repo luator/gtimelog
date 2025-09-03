@@ -641,7 +641,9 @@ def overtime_weekly_breakdown(
 
     from collections import defaultdict
 
-    agg = defaultdict(lambda: {"expected": 0.0, "worked": 0.0, "min": None, "max": None})
+    agg = defaultdict(
+        lambda: {"expected": 0.0, "worked": 0.0, "min": None, "max": None}
+    )
     day = start_date
     one_day = datetime.timedelta(days=1)
     while day <= end_date:
@@ -663,7 +665,9 @@ def overtime_weekly_breakdown(
         balance = worked - expected
         week_start = a["min"]
         week_end = a["max"]
-        result.append((iso_year, iso_week, week_start, week_end, expected, worked, balance))
+        result.append(
+            (iso_year, iso_week, week_start, week_end, expected, worked, balance)
+        )
     return result
 
 
@@ -675,23 +679,36 @@ def export_overtime_weekly_csv(output, breakdown, title_row=True):
     """
     writer = csv.writer(output)
     if title_row:
-        writer.writerow([
-            "iso week",
-            "start",
-            "end",
-            "expected (hours)",
-            "worked (hours)",
-            "balance (hours)",
-        ])
-    for iso_year, iso_week, week_start, week_end, expected, worked, balance in breakdown:
-        writer.writerow([
-            f"{iso_year}-W{iso_week:02d}",
-            week_start.isoformat(),
-            week_end.isoformat(),
-            f"{expected:.2f}",
-            f"{worked:.2f}",
-            f"{balance:.2f}",
-        ])
+        writer.writerow(
+            [
+                "iso week",
+                "start",
+                "end",
+                "expected (hours)",
+                "worked (hours)",
+                "balance (hours)",
+            ]
+        )
+    for (
+        iso_year,
+        iso_week,
+        week_start,
+        week_end,
+        expected,
+        worked,
+        balance,
+    ) in breakdown:
+        writer.writerow(
+            [
+                f"{iso_year}-W{iso_week:02d}",
+                week_start.isoformat(),
+                week_end.isoformat(),
+                f"{expected:.2f}",
+                f"{worked:.2f}",
+                f"{balance:.2f}",
+            ]
+        )
+
 
 class Reports(object):
     """Generation of reports."""

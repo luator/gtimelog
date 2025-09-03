@@ -1444,7 +1444,12 @@ class Window(Gtk.ApplicationWindow):
             totals_label.set_text(
                 _(
                     "Totals — Expected: {exp:.2f} h   Worked: {work:.2f} h   Balance: {sign}{bal:.2f} h"
-                ).format(exp=total_expected, work=total_worked, sign=sign, bal=abs(total_balance))
+                ).format(
+                    exp=total_expected,
+                    work=total_worked,
+                    sign=sign,
+                    bal=abs(total_balance),
+                )
             )
 
         start_entry.connect("changed", update_preview)
@@ -1464,7 +1469,9 @@ class Window(Gtk.ApplicationWindow):
             pass
         else:
             try:
-                self.gsettings.set_string("overtime-start-date", _persist_date.isoformat())
+                self.gsettings.set_string(
+                    "overtime-start-date", _persist_date.isoformat()
+                )
             except Exception:
                 pass  # pragma: nocover - schema may be unavailable in tests
         if response == Gtk.ResponseType.OK:
@@ -1499,7 +1506,9 @@ class Window(Gtk.ApplicationWindow):
             chooser.add_button(_("Cancel"), Gtk.ResponseType.CANCEL)
             chooser.add_button(_("Save"), Gtk.ResponseType.OK)
             chooser.set_do_overwrite_confirmation(True)
-            default_name = f"overtime_daily_{start_date.isoformat()}_{end_date.isoformat()}.csv"
+            default_name = (
+                f"overtime_daily_{start_date.isoformat()}_{end_date.isoformat()}.csv"
+            )
             chooser.set_current_name(default_name)
             response2 = chooser.run()
             if response2 == Gtk.ResponseType.OK:
@@ -1551,7 +1560,9 @@ class Window(Gtk.ApplicationWindow):
             chooser.add_button(_("Cancel"), Gtk.ResponseType.CANCEL)
             chooser.add_button(_("Save"), Gtk.ResponseType.OK)
             chooser.set_do_overwrite_confirmation(True)
-            default_name = f"overtime_weekly_{start_date.isoformat()}_{end_date.isoformat()}.csv"
+            default_name = (
+                f"overtime_weekly_{start_date.isoformat()}_{end_date.isoformat()}.csv"
+            )
             chooser.set_current_name(default_name)
             response2 = chooser.run()
             if response2 == Gtk.ResponseType.OK:
