@@ -66,13 +66,6 @@
             <description>Position of the application window (X and Y).</description>
         </key>
 
-        <key name="hours" type="d">
-            <default>8</default>
-            <summary>Work hours</summary>
-            <description>Target hours of work, to be used for estimating time left to work.</description>
-            <range min="0" max="24" />
-        </key>
-
         <key name="hours-sunday" type="d">
             <default>0</default>
             <summary>Work hours on Sundays</summary>

@@ -21,6 +21,10 @@ Changelog
   (matching "Balance today"). The line is hidden on days configured for 0
   hours.
 
+- The legacy single-value "Work hours" preference (and the ``hours`` GSettings
+  key / ``hours`` field in ``gtimelogrc``) has been removed. Use the
+  per-weekday "Work hours on …" settings instead.
+
 
 0.12.0 (2024-04-03)
 ~~~~~~~~~~~~~~~~~~~

@@ -35,8 +35,6 @@ class Settings(object):
 
     enable_gtk_completion = True  # False enables gvim-style completion
 
-    hours = 8
-
     hours_sunday = 0
     hours_monday = 8
     hours_tuesday = 8
@@ -113,7 +111,6 @@ class Settings(object):
         config.set("gtimelog", "summary_view", str(self.summary_view))
         config.set("gtimelog", "show_tasks", str(self.show_tasks))
         config.set("gtimelog", "gtk-completion", str(self.enable_gtk_completion))
-        config.set("gtimelog", "hours", str(self.hours))
         config.set("gtimelog", "office-hours", str(self.office_hours))
         config.set(
             "gtimelog", "virtual_midnight", self.virtual_midnight.strftime("%H:%M")
@@ -142,7 +139,6 @@ class Settings(object):
         self.summary_view = config.getboolean("gtimelog", "summary_view")
         self.show_tasks = config.getboolean("gtimelog", "show_tasks")
         self.enable_gtk_completion = config.getboolean("gtimelog", "gtk-completion")
-        self.hours = config.getfloat("gtimelog", "hours")
         self.office_hours = config.getfloat("gtimelog", "office-hours")
         self.virtual_midnight = parse_time(config.get("gtimelog", "virtual_midnight"))
         self.task_list_url = config.get("gtimelog", "task_list_url")

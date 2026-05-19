@@ -778,9 +778,6 @@ class Window(Gtk.ApplicationWindow):
             "show-task-pane", self.task_pane, "visible", Gio.SettingsBindFlags.DEFAULT
         )
         self.gsettings.bind(
-            "hours", self.log_view, "hours", Gio.SettingsBindFlags.DEFAULT
-        )
-        self.gsettings.bind(
             "hours-sunday", self.log_view, "hours-sunday", Gio.SettingsBindFlags.DEFAULT
         )
         self.gsettings.bind(
@@ -873,7 +870,6 @@ class Window(Gtk.ApplicationWindow):
             else:
                 self.gsettings.set_string("detail-level", "grouped")
             self.gsettings.set_boolean("show-task-pane", old_settings.show_tasks)
-            self.gsettings.set_double("hours", old_settings.hours)
             self.gsettings.set_double("office-hours", old_settings.office_hours)
             self.gsettings.set_string("name", old_settings.name)
             self.gsettings.set_string("sender", old_settings.sender)
@@ -1943,10 +1939,6 @@ class LogView(Gtk.TextView):
         blurb="Log order of tasks/groups (start-time/name/duration/task-list)",
     )
 
-    hours = GObject.Property(
-        type=float, default=0, nick="Hours", blurb="Target number of work hours per day"
-    )
-
     hours_sunday = GObject.Property(
         type=float,
         default=0,
@@ -2030,7 +2022,13 @@ class LogView(Gtk.TextView):
         self.connect("notify::detail-level", self.queue_update)
         self.connect("notify::time-range", self.queue_update)
         self.connect("notify::log-order", self.queue_update)
-        self.connect("notify::hours", self.queue_footer_update)
+        self.connect("notify::hours-sunday", self.queue_footer_update)
+        self.connect("notify::hours-monday", self.queue_footer_update)
+        self.connect("notify::hours-tuesday", self.queue_footer_update)
+        self.connect("notify::hours-wednesday", self.queue_footer_update)
+        self.connect("notify::hours-thursday", self.queue_footer_update)
+        self.connect("notify::hours-friday", self.queue_footer_update)
+        self.connect("notify::hours-saturday", self.queue_footer_update)
         self.connect("notify::office-hours", self.queue_footer_update)
         self.connect("notify::current-task", self.queue_footer_update)
         self.connect("notify::now", self.queue_footer_update)
@@ -2591,8 +2589,6 @@ class PreferencesDialog(Gtk.Dialog):
         virtual_midnight_entry = builder.get_object("virtual_midnight_entry")
         self.virtual_midnight_entry = virtual_midnight_entry
 
-        hours_entry = builder.get_object("hours_entry")
-
         hours_sunday_entry = builder.get_object("hours_sunday_entry")
         hours_monday_entry = builder.get_object("hours_monday_entry")
         hours_tuesday_entry = builder.get_object("hours_tuesday_entry")
@@ -2614,10 +2610,6 @@ class PreferencesDialog(Gtk.Dialog):
         self.password_entry = builder.get_object("password_entry")
 
         self.gsettings = Gio.Settings.new("org.gtimelog")
-
-        self.gsettings.bind(
-            "hours", hours_entry, "value", Gio.SettingsBindFlags.DEFAULT
-        )
 
         self.gsettings.bind(
             "hours-sunday", hours_sunday_entry, "value", Gio.SettingsBindFlags.DEFAULT
