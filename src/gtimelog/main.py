@@ -2134,9 +2134,9 @@ class LogView(Gtk.TextView):
         else:
             return self.get_current_task_time()
 
-    def time_left_at_work(self, total_work):
+    def time_left_at_work(self, total_work, expected_hours):
         total_time = total_work + self.get_current_task_work_time()
-        return datetime.timedelta(hours=self.hours) - total_time
+        return datetime.timedelta(hours=expected_hours) - total_time
 
     def populate_log(self):
         self._update_pending = False
@@ -2365,9 +2365,9 @@ class LogView(Gtk.TextView):
 
         self._extended_footer = True
 
-        if self.hours:
+        if expected_hours:
             self.w("\n")
-            time_left = self.time_left_at_work(total_work)
+            time_left = self.time_left_at_work(total_work, expected_hours)
             time_to_leave = self.now + time_left
             if time_left < datetime.timedelta(0):
                 fmt = _(

@@ -17,6 +17,10 @@ Changelog
 
 - Drop Python 3.7 support.
 
+- "Time left at work" now uses the per-weekday expected work hours setting
+  (matching "Balance today"). The line is hidden on days configured for 0
+  hours.
+
 
 0.12.0 (2024-04-03)
 ~~~~~~~~~~~~~~~~~~~
